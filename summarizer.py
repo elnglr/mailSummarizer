@@ -11,7 +11,6 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 def get_gmail_service():
-    # Reconstruct files from GitHub Secrets
     with open('credentials.json', 'w') as f:
         f.write(os.getenv("GMAIL_CREDENTIALS"))
 
@@ -25,9 +24,7 @@ def get_gmail_service():
     return build('gmail', 'v1', credentials=creds)
 
 def fetch_marketing_emails(service):
-    # Optimized Query: Substack, Beehiiv, or Category Updates from last 7 days
     query = "(from:substack.com OR from:beehiiv.com OR category:updates) newer_than:7d"
-    
     print(f"DEBUG: Searching Gmail with query: {query}")
     results = service.users().messages().list(userId='me', q=query, maxResults=20).execute()
     messages = results.get('messages', [])
@@ -43,8 +40,11 @@ def fetch_marketing_emails(service):
     return email_data
 
 def summarize_and_send():
-    # Using the NEW Google GenAI Client
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    # Use the stable production API version
+    client = genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options={'api_version': 'v1'}
+    )
     
     try:
         service = get_gmail_service()
@@ -54,17 +54,16 @@ def summarize_and_send():
             message_text = "No newsletters from Substack, Beehiiv, or Updates found in the last 7 days. ☕"
             print("DEBUG: No content found.")
         else:
-            print(f"DEBUG: Found content. Sending to Gemini 2.0 for summary...")
+            print(f"DEBUG: Found content. Sending to Gemini 2.5 Flash for summary...")
             prompt = f"Summarize the following newsletter snippets into a brief bulleted list for Telegram. Focus on major news or deals:\n\n{content}"
             
-            # Use the new generate_content syntax
+            # Using Gemini 2.5 Flash as the stable model
             response = client.models.generate_content(
-                model='gemini-1.5-flash', 
+                model='gemini-2.5-flash', 
                 contents=prompt
             )
             message_text = f"📧 *Your 7-Day Newsletter Digest*\n\n{response.text}"
 
-        # Send to Telegram
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
         payload = {
             "chat_id": TELEGRAM_CHAT_ID, 
