@@ -44,8 +44,7 @@ Go to your Fork's Settings > Secrets and variables > Actions.
 
 | Secret Name         | Value to Paste                                    |
 | ------------------- | ------------------------------------------------- |
-| `TELEGRAM_TOKEN`    | REMOVED_TELEGRAM_TOKEN
-                      |  (The API Token for `@summarizEmailsBot`)         |
+| `TELEGRAM_TOKEN`    | `753...` (The API Token for `@summarizEmailsBot`) |
 | `TELEGRAM_CHAT_ID`  | Your personal Chat ID from `@userinfobot`         |
 | `GEMINI_API_KEY`    | Your key from Google AI Studio                    |
 | `GMAIL_CREDENTIALS` | The entire content of your `credentials.json`     |
