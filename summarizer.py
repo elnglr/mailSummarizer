@@ -2,7 +2,7 @@ import os
 import base64
 import pickle
 import requests
-import google.generativeai as genai
+from google import genai
 from googleapiclient.discovery import build
 
 # --- SECURE CONFIGURATION ---
@@ -25,8 +25,7 @@ def get_gmail_service():
     return build('gmail', 'v1', credentials=creds)
 
 def fetch_marketing_emails(service):
-    # Optimized Query: Look for Substack, Beehiiv, or Category Updates from last 7 days
-    # We remove 'is:unread' temporarily for your first test so you actually get a result!
+    # Optimized Query: Substack, Beehiiv, or Category Updates from last 7 days
     query = "(from:substack.com OR from:beehiiv.com OR category:updates) newer_than:7d"
     
     print(f"DEBUG: Searching Gmail with query: {query}")
@@ -44,9 +43,8 @@ def fetch_marketing_emails(service):
     return email_data
 
 def summarize_and_send():
-    # Fix for the 404/API version error
-    genai.configure(api_key=GEMINI_API_KEY)
-    model = genai.GenerativeModel('gemini-1.5-flash')
+    # Using the NEW Google GenAI Client
+    client = genai.Client(api_key=GEMINI_API_KEY)
     
     try:
         service = get_gmail_service()
@@ -56,9 +54,14 @@ def summarize_and_send():
             message_text = "No newsletters from Substack, Beehiiv, or Updates found in the last 7 days. ☕"
             print("DEBUG: No content found.")
         else:
-            print(f"DEBUG: Found content. Sending to Gemini for summary...")
-            prompt = f"Summarize the following newsletter snippets into a concise bulleted list for Telegram. Focus on the main news or best deals:\n\n{content}"
-            response = model.generate_content(prompt)
+            print(f"DEBUG: Found content. Sending to Gemini 2.0 for summary...")
+            prompt = f"Summarize the following newsletter snippets into a brief bulleted list for Telegram. Focus on major news or deals:\n\n{content}"
+            
+            # Use the new generate_content syntax
+            response = client.models.generate_content(
+                model='gemini-2.0-flash', 
+                contents=prompt
+            )
             message_text = f"📧 *Your 7-Day Newsletter Digest*\n\n{response.text}"
 
         # Send to Telegram
