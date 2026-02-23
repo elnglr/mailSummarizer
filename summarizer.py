@@ -59,7 +59,7 @@ def summarize_and_send():
             
             # Use the new generate_content syntax
             response = client.models.generate_content(
-                model='gemini-2.0-flash', 
+                model='gemini-1.5-flash', 
                 contents=prompt
             )
             message_text = f"📧 *Your 7-Day Newsletter Digest*\n\n{response.text}"
