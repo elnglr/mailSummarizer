@@ -11,67 +11,60 @@ TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 
 def get_gmail_service():
-    with open('credentials.json', 'w') as f:
-        f.write(os.getenv("GMAIL_CREDENTIALS"))
-
+    # We skip writing credentials.json and go straight to the token
     token_b64 = os.getenv("GMAIL_TOKEN")
-    with open('token.pickle', 'wb') as f:
-        f.write(base64.b64decode(token_b64))
-
-    with open('token.pickle', 'rb') as token:
-        creds = pickle.load(token)
+    creds_data = base64.b64decode(token_b64)
+    creds = pickle.loads(creds_data) # Loads directly from memory
     
     return build('gmail', 'v1', credentials=creds)
 
 def fetch_marketing_emails(service):
-    query = "(from:substack.com OR from:beehiiv.com OR category:updates) newer_than:7d"
+    # Expanded query to catch the newsletters we discussed
+    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:7d"
     print(f"DEBUG: Searching Gmail with query: {query}")
-    results = service.users().messages().list(userId='me', q=query, maxResults=20).execute()
+    
+    results = service.users().messages().list(userId='me', q=query, maxResults=25).execute()
     messages = results.get('messages', [])
     
     email_data = ""
     for msg in messages:
         m = service.users().messages().get(userId='me', id=msg['id']).execute()
         snippet = m.get('snippet', '')
-        subject = next((h['value'] for h in m['payload']['headers'] if h['name'] == 'Subject'), "No Subject")
-        sender = next((h['value'] for h in m['payload']['headers'] if h['name'] == 'From'), "Unknown")
+        headers = m.get('payload', {}).get('headers', [])
+        subject = next((h['value'] for h in headers if h['name'] == 'Subject'), "No Subject")
+        sender = next((h['value'] for h in headers if h['name'] == 'From'), "Unknown")
         email_data += f"From: {sender}\nSubject: {subject}\nSnippet: {snippet}\n---\n"
     
     return email_data
 
 def summarize_and_send():
-    # Use the stable production API version
-    client = genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options={'api_version': 'v1'}
-    )
+    # Initialize the Gemini 3 Flash Client
+    client = genai.Client(api_key=GEMINI_API_KEY)
     
     try:
         service = get_gmail_service()
         content = fetch_marketing_emails(service)
         
         if not content:
-            message_text = "No newsletters from Substack, Beehiiv, or Updates found in the last 7 days. ☕"
-            print("DEBUG: No content found.")
+            message_text = "No new newsletters found in the last 7 days. ☕"
         else:
-            print(f"DEBUG: Found content. Sending to Gemini 2.5 Flash for summary...")
-            prompt = f"Summarize the following newsletter snippets into a brief bulleted list for Telegram. Focus on major news or deals:\n\n{content}"
+            print(f"DEBUG: Summarizing with Gemini...")
+            prompt = f"Summarize these newsletters into clear bullet points. Group by topic (e.g., Tech, Fashion, Crypto). Use emojis:\n\n{content}"
             
-            # Using Gemini 2.5 Flash as the stable model
             response = client.models.generate_content(
-                model='gemini-2.5-flash', 
+                model='gemini-3-flash', # Using the latest Flash model
                 contents=prompt
             )
-            message_text = f"📧 *Your 7-Day Newsletter Digest*\n\n{response.text}"
+            message_text = f"📧 *Your Newsletter Digest*\n\n{response.text}"
 
+        # Send to Telegram
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
         payload = {
             "chat_id": TELEGRAM_CHAT_ID, 
             "text": message_text, 
             "parse_mode": "Markdown"
         }
-        r = requests.post(url, data=payload)
-        print(f"DEBUG: Telegram response status: {r.status_code}")
+        requests.post(url, data=payload)
         
     except Exception as e:
         print(f"Error occurred: {e}")
