@@ -38,7 +38,7 @@ def fetch_marketing_emails(service):
     return email_data
 
 def summarize_and_send():
-    # Initialize the Gemini 3 Flash Client
+    # 1. Initialize without forcing 'v1' (let it use the default v1beta for preview models)
     client = genai.Client(api_key=GEMINI_API_KEY)
     
     try:
@@ -48,11 +48,12 @@ def summarize_and_send():
         if not content:
             message_text = "No new newsletters found in the last 7 days. ☕"
         else:
-            print(f"DEBUG: Summarizing with Gemini...")
+            print(f"DEBUG: Found content. Sending to Gemini 3 Flash for summary...")
             prompt = f"Summarize these newsletters into clear bullet points. Group by topic (e.g., Tech, Fashion, Crypto). Use emojis:\n\n{content}"
             
+            # 2. Use the 'preview' model ID
             response = client.models.generate_content(
-                model='gemini-3-flash', # Using the latest Flash model
+                model='gemini-3-flash-preview', 
                 contents=prompt
             )
             message_text = f"📧 *Your Newsletter Digest*\n\n{response.text}"
