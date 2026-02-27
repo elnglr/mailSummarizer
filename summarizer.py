@@ -50,8 +50,11 @@ def fetch_marketing_emails(service):
 
 
 def summarize_and_send():
-    # 1. Initialize without forcing 'v1' (let it use the default v1beta for preview models)
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    # Fix 1: Set the API version at the Client level, not the call level
+    client = genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options={'api_version': 'v1beta'}
+    )
     
     try:
         service = get_gmail_service()
@@ -68,12 +71,12 @@ def summarize_and_send():
                 "Keep it concise for a mobile screen.\n\n" + content
             )
             
-            # Using the exact model ID for Gemini 3 Flash
+            # Fix 2: Use the model string without the 'models/' prefix 
+            # as the SDK usually adds it automatically.
             response = client.models.generate_content(
-    model='gemini-1.5-flash', 
-    config={'api_version': 'v1beta'}, # Forces the version that supports this model name
-    contents=prompt
-)
+                model='gemini-1.5-flash', 
+                contents=prompt
+            )
             
             if not response.text:
                 raise ValueError("Gemini returned an empty response.")
@@ -81,12 +84,9 @@ def summarize_and_send():
             message_text = f"📧 *Your Newsletter Digest*\n\n{response.text}"
             print("DEBUG: Summary generated successfully.")
 
-        # --- TELEGRAM SENDING ---
+        # --- TELEGRAM SENDING (Keep this as is, it's good!) ---
         print("DEBUG: Sending to Telegram...")
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-        
-        # We try Markdown first, but fallback to plain text if it fails 
-        # (Markdown often fails if Gemini uses nested symbols)
         payload = {
             "chat_id": TELEGRAM_CHAT_ID, 
             "text": message_text, 
@@ -94,9 +94,8 @@ def summarize_and_send():
         }
         
         tg_res = requests.post(url, data=payload)
-        
         if not tg_res.ok:
-            print(f"DEBUG: Telegram Markdown failed (Code {tg_res.status_code}). Retrying with plain text...")
+            print(f"DEBUG: Telegram Markdown failed. Retrying with plain text...")
             payload.pop("parse_mode")
             tg_res = requests.post(url, data=payload)
             
@@ -107,9 +106,8 @@ def summarize_and_send():
 
     except Exception as e:
         print("!!! CRITICAL ERROR !!!")
-        traceback.print_exc() # This will show exactly where the script died
-        exit(1) # Ensure GitHub Actions marks it as a failure
-
+        traceback.print_exc()
+        exit(1)
 if __name__ == "__main__":
     summarize_and_send()
         
