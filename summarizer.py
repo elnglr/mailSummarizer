@@ -70,9 +70,10 @@ def summarize_and_send():
             
             # Using the exact model ID for Gemini 3 Flash
             response = client.models.generate_content(
-                model='gemini-1.5-flash', # Note: Verify your specific access to 'gemini-3-flash-preview'
-                contents=prompt
-            )
+    model='gemini-1.5-flash', 
+    config={'api_version': 'v1beta'}, # Forces the version that supports this model name
+    contents=prompt
+)
             
             if not response.text:
                 raise ValueError("Gemini returned an empty response.")
