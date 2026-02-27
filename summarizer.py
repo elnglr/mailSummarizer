@@ -52,8 +52,7 @@ def fetch_marketing_emails(service):
 def summarize_and_send():
     # Fix 1: Set the API version at the Client level, not the call level
     client = genai.Client(
-        api_key=GEMINI_API_KEY,
-        http_options={'api_version': 'v1beta'}
+        api_key=GEMINI_API_KEY
     )
     
     try:
@@ -74,7 +73,7 @@ def summarize_and_send():
             # Fix 2: Use the model string without the 'models/' prefix 
             # as the SDK usually adds it automatically.
             response = client.models.generate_content(
-                model='gemini-1.5-flash', 
+                model='gemini-flash-latest', 
                 contents=prompt
             )
             
