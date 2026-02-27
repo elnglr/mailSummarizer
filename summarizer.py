@@ -70,7 +70,7 @@ def summarize_and_send():
             
             # Using the exact model ID for Gemini 3 Flash
             response = client.models.generate_content(
-                model='gemini-2.0-flash', # Note: Verify your specific access to 'gemini-3-flash-preview'
+                model='gemini-1.5-flash', # Note: Verify your specific access to 'gemini-3-flash-preview'
                 contents=prompt
             )
             
