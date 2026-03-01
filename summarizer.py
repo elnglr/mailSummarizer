@@ -24,7 +24,7 @@ def get_gmail_service():
         raise
 
 def fetch_marketing_emails(service):
-    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:7d"
+    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:2d"
     print(f"DEBUG: Searching Gmail with query: {query}")
     
     results = service.users().messages().list(userId='me', q=query, maxResults=25).execute()
@@ -60,7 +60,7 @@ def summarize_and_send():
         content = fetch_marketing_emails(service)
         
         if not content:
-            message_text = "No new newsletters found in the last 7 days. ☕"
+            message_text = "No new newsletters found in the last 2 days. ☕"
             print("DEBUG: No content found.")
         else:
             print(f"DEBUG: Content found ({len(content)} chars). Sending to Gemini...")
