@@ -3,6 +3,7 @@ import base64
 import pickle
 import requests
 import traceback
+import time
 from google import genai
 from googleapiclient.discovery import build
 
@@ -48,12 +49,28 @@ def fetch_marketing_emails(service):
     
     return email_data
 
+def send_telegram(message):
+    """Helper function to handle Telegram sending with Markdown fallback"""
+    url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID, 
+        "text": message, 
+        "parse_mode": "Markdown"
+    }
+    
+    tg_res = requests.post(url, data=payload)
+    if not tg_res.ok:
+        print("DEBUG: Telegram Markdown failed. Retrying with plain text...")
+        payload.pop("parse_mode")
+        tg_res = requests.post(url, data=payload)
+    
+    if tg_res.ok:
+        print("DEBUG: Telegram message sent successfully!")
+    else:
+        print(f"ERROR: Telegram failed completely: {tg_res.text}")
 
 def summarize_and_send():
-    # Fix 1: Set the API version at the Client level, not the call level
-    client = genai.Client(
-        api_key=GEMINI_API_KEY
-    )
+    client = genai.Client(api_key=GEMINI_API_KEY)
     
     try:
         service = get_gmail_service()
@@ -70,43 +87,53 @@ def summarize_and_send():
                 "Keep it concise for a mobile screen.\n\n" + content
             )
             
-            # Fix 2: Use the model string without the 'models/' prefix 
-            # as the SDK usually adds it automatically.
-            response = client.models.generate_content(
-                model='gemini-flash-latest', 
-                contents=prompt
-            )
+            # --- RETRY LOGIC FOR 503 / SERVER ERRORS ---
+            response = None
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    response = client.models.generate_content(
+                        model='gemini-flash-latest', 
+                        contents=prompt
+                    )
+                    break  # Success!
+                except Exception as e:
+                    error_msg = str(e)
+                    # If server is busy (503) or rate limited (429), we wait and retry
+                    if ("503" in error_msg or "429" in error_msg) and attempt < max_retries - 1:
+                        wait_time = (attempt + 1) * 15 # Wait 15s, then 30s
+                        print(f"DEBUG: Gemini busy or rate-limited. Retrying in {wait_time}s...")
+                        time.sleep(wait_time)
+                    else:
+                        print("DEBUG: Final attempt failed or non-retryable error.")
+                        raise e
             
-            if not response.text:
+            if not response or not response.text:
                 raise ValueError("Gemini returned an empty response.")
                 
             message_text = f"📧 *Your Newsletter Digest*\n\n{response.text}"
             print("DEBUG: Summary generated successfully.")
 
-        # --- TELEGRAM SENDING (Keep this as is, it's good!) ---
-        print("DEBUG: Sending to Telegram...")
-        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID, 
-            "text": message_text, 
-            "parse_mode": "Markdown"
-        }
-        
-        tg_res = requests.post(url, data=payload)
-        if not tg_res.ok:
-            print(f"DEBUG: Telegram Markdown failed. Retrying with plain text...")
-            payload.pop("parse_mode")
-            tg_res = requests.post(url, data=payload)
-            
-        if tg_res.ok:
-            print("DEBUG: Telegram message sent successfully!")
-        else:
-            print(f"ERROR: Telegram failed completely: {tg_res.text}")
+        # Send the final result
+        send_telegram(message_text)
 
     except Exception as e:
         print("!!! CRITICAL ERROR !!!")
         traceback.print_exc()
+        
+        # --- FAILURE NOTIFICATION ---
+        # If it specifically failed due to Google being busy, tell the user
+        if "503" in str(e):
+            fail_msg = "⚠️ Gemini is currently overloaded (503). I tried 3 times but couldn't get your summary. Try again later!"
+        else:
+            fail_msg = f"❌ Summarizer crashed. Error: {str(e)[:100]}"
+            
+        try:
+            send_telegram(fail_msg)
+        except:
+            pass
+            
         exit(1)
+
 if __name__ == "__main__":
     summarize_and_send()
-        
