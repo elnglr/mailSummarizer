@@ -1,5 +1,5 @@
 📧 **Gemini Gmail Summarizer Bot (@summarizEmailsBot)**
-A personal AI assistant that scans your Gmail for newsletters (Substack, Beehiiv, and "Updates") and sends a concise summary to you via Telegram twice a week. Powered by Gemini 2.5 Flash.
+A personal AI assistant that scans your Gmail for newsletters (Substack, Beehiiv, and "Updates") and sends a concise summary to you via Telegram every morning. Powered by Gemini 2.5 Flash.
 
 🛠 **Setup Instructions**
 1. Telegram Connection
