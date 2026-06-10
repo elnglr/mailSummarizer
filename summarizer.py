@@ -25,7 +25,8 @@ def get_gmail_service():
         raise
 
 def fetch_marketing_emails(service):
-    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:2d"
+    # Updated query: only fetch unread emails from the last 2 days
+    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:2d is:unread"
     print(f"DEBUG: Searching Gmail with query: {query}")
     
     results = service.users().messages().list(userId='me', q=query, maxResults=25).execute()
