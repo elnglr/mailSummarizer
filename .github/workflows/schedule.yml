@@ -20,13 +20,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install google-api-python-client google-auth-oauthlib google-genai requests
+          pip install google-api-python-client google-auth-oauthlib requests
 
       - name: Run Summarizer
         env:
           # These must match the os.getenv() calls in your Python script
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GMAIL_TOKEN: ${{ secrets.GMAIL_TOKEN }}
         run: python summarizer.py

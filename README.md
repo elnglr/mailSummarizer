@@ -1,5 +1,5 @@
-📧 **Gemini Gmail Summarizer Bot (@summarizEmailsBot)**
-A personal AI assistant that scans your Gmail for newsletters (Substack, Beehiiv, and "Updates") and sends a concise summary to you via Telegram every morning. Powered by Gemini 2.5 Flash.
+📧 **Gmail Summarizer Bot (@summarizEmailsBot)**
+A personal AI assistant that scans your Gmail for newsletters (Substack, Beehiiv, and "Updates") and sends a concise summary to you via Telegram every morning. Powered by free models on OpenRouter.
 
 🛠 **Setup Instructions**
 1. Telegram Connection
@@ -46,7 +46,7 @@ Go to your Fork's Settings > Secrets and variables > Actions.
 | ------------------- | ------------------------------------------------- |
 | `TELEGRAM_TOKEN`    | `753...` (The API Token for `@summarizEmailsBot`) |
 | `TELEGRAM_CHAT_ID`  | Your personal Chat ID from `@userinfobot`         |
-| `GEMINI_API_KEY`    | Your key from Google AI Studio                    |
+| `OPENROUTER_API_KEY` | Your free key from openrouter.ai/settings/keys   |
 | `GMAIL_CREDENTIALS` | The entire content of your `credentials.json`     |
 | `GMAIL_TOKEN`       | The Base64 string from Step 3                     |
 
