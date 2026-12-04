@@ -29,4 +29,5 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GMAIL_TOKEN: ${{ secrets.GMAIL_TOKEN }}
+          GMAIL_TOKEN_2: ${{ secrets.GMAIL_TOKEN_2 }}
         run: python summarizer.py

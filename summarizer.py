@@ -11,6 +11,11 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
+# One secret per Gmail account. To add another, list it here and in schedule.yml.
+GMAIL_TOKEN_NAMES = ["GMAIL_TOKEN", "GMAIL_TOKEN_2"]
+MAX_EMAILS_PER_ACCOUNT = 50
+TELEGRAM_LIMIT = 3500  # Telegram rejects over 4096, and counts most emojis as two
+
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 # Tried in order. Only use ":free" IDs or "openrouter/free" here: anything else is billed.
@@ -21,24 +26,16 @@ FREE_MODELS = [
     "openrouter/free",
 ]
 
-def get_gmail_service():
-    try:
-        token_b64 = os.getenv("GMAIL_TOKEN")
-        if not token_b64:
-            raise ValueError("GMAIL_TOKEN secret is missing!")
-        creds_data = base64.b64decode(token_b64)
-        creds = pickle.loads(creds_data)
-        return build('gmail', 'v1', credentials=creds)
-    except Exception as e:
-        print(f"DEBUG: Failed to initialize Gmail service: {e}")
-        raise
+def get_gmail_service(token_b64):
+    creds = pickle.loads(base64.b64decode(token_b64))
+    return build('gmail', 'v1', credentials=creds)
 
-def fetch_marketing_emails(service):
-    # Updated query: only fetch unread emails from the last 2 days
-    query = "(category:promotions OR category:updates OR from:substack.com) newer_than:2d is:unread"
+def fetch_emails(service):
+    # All unread emails from the last 2 days (Gmail leaves out spam and trash)
+    query = "newer_than:2d is:unread"
     print(f"DEBUG: Searching Gmail with query: {query}")
     
-    results = service.users().messages().list(userId='me', q=query, maxResults=25).execute()
+    results = service.users().messages().list(userId='me', q=query, maxResults=MAX_EMAILS_PER_ACCOUNT).execute()
     messages = results.get('messages', [])
     
     if not messages:
@@ -59,7 +56,48 @@ def fetch_marketing_emails(service):
     
     return email_data
 
+def fetch_all_accounts():
+    """Read every configured account. Returns (emails, names of accounts that failed)"""
+    tokens = {name: os.getenv(name) for name in GMAIL_TOKEN_NAMES}
+    tokens = {name: token for name, token in tokens.items() if token}
+    if not tokens:
+        raise ValueError("GMAIL_TOKEN secret is missing!")
+
+    content = ""
+    failed = []
+    last_error = None
+    for name, token in tokens.items():
+        try:
+            content += fetch_emails(get_gmail_service(token))
+            print(f"DEBUG: {name} read successfully.")
+        except Exception as e:
+            # One broken login shouldn't cost you the other accounts' digest
+            print(f"DEBUG: {name} failed: {e}")
+            failed.append(name)
+            last_error = e
+
+    if len(failed) == len(tokens):
+        raise RuntimeError(f"Could not read any Gmail account. Last error: {last_error}")
+    return content, failed
+
+def split_message(message):
+    """Split a long message at line breaks so that each part fits in Telegram"""
+    parts = []
+    while len(message) > TELEGRAM_LIMIT:
+        cut = message.rfind("\n", 1, TELEGRAM_LIMIT)
+        if cut == -1:
+            cut = TELEGRAM_LIMIT
+        parts.append(message[:cut])
+        message = message[cut:].lstrip("\n")
+    if message:
+        parts.append(message)
+    return parts
+
 def send_telegram(message):
+    for part in split_message(message):
+        send_telegram_part(part)
+
+def send_telegram_part(message):
     """Helper function to handle Telegram sending with Markdown fallback"""
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     payload = {
@@ -133,22 +171,26 @@ def generate_summary(prompt):
 
 def summarize_and_send():
     try:
-        service = get_gmail_service()
-        content = fetch_marketing_emails(service)
+        content, failed_accounts = fetch_all_accounts()
         
         if not content:
-            message_text = "No new newsletters found in the last 2 days. ☕"
+            message_text = "No new emails found in the last 2 days. ☕"
             print("DEBUG: No content found.")
         else:
             print(f"DEBUG: Content found ({len(content)} chars). Sending to OpenRouter...")
             prompt = (
-                "Summarize these newsletters into clear bullet points. "
-                "Group by topic (e.g., Tech, Fashion, Crypto). Use emojis. "
+                "Summarize these emails into clear bullet points. "
+                "Group by topic (e.g., Personal, University, Tech, Fashion). Use emojis. "
                 "Keep it concise for a mobile screen.\n\n" + content
             )
             
             summary = generate_summary(prompt)
-            message_text = f"📧 *Your Newsletter Digest*\n\n{summary}"
+            message_text = f"📧 *Your Email Digest*\n\n{summary}"
+
+        if failed_accounts:
+            # Plain names in backticks: a bare "_" would break Telegram Markdown
+            names = ", ".join(f"`{name}`" for name in failed_accounts)
+            message_text += f"\n\n⚠️ Could not read: {names}. The Gmail login may have expired."
 
         # Send the final result
         send_telegram(message_text)

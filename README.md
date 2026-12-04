@@ -1,5 +1,5 @@
 📧 **Gmail Summarizer Bot (@summarizEmailsBot)**
-A personal AI assistant that scans your Gmail for newsletters (Substack, Beehiiv, and "Updates") and sends a concise summary to you via Telegram every morning. Powered by free models on OpenRouter.
+A personal AI assistant that reads the unread emails in one or two Gmail accounts and sends a concise summary to you via Telegram every morning. Powered by free models on OpenRouter.
 
 🛠 **Setup Instructions**
 1. Telegram Connection
@@ -25,17 +25,15 @@ Credentials: Create an OAuth Client ID (Desktop App) and download the credential
 3. Generate Your Private Gmail Token
 Place credentials.json in the same folder as summarizer.py on your computer.
 
-Run the script once locally: python summarizer.py.
+Install the libraries: pip install google-api-python-client google-auth-oauthlib
 
-Log in via the browser. This creates a token.pickle file.
+Run the login script: python get_token.py
 
-Convert to String for GitHub:
+Log in via the browser. This creates a gmail_token.txt file.
 
-Mac/Linux: base64 -i token.pickle
+Copy its content into the GitHub secret from Step 4, then delete the file.
 
-Windows (PowerShell): [Convert]::Base64String([IO.File]::ReadAllBytes("token.pickle"))
-
-Copy that long string of text.
+For a second Gmail account, run the script again and log in with that account.
 
 4. GitHub Configuration (For Your Own Summary)
 Fork this repository to your own GitHub account.
@@ -47,8 +45,8 @@ Go to your Fork's Settings > Secrets and variables > Actions.
 | `TELEGRAM_TOKEN`    | `753...` (The API Token for `@summarizEmailsBot`) |
 | `TELEGRAM_CHAT_ID`  | Your personal Chat ID from `@userinfobot`         |
 | `OPENROUTER_API_KEY` | Your free key from openrouter.ai/settings/keys   |
-| `GMAIL_CREDENTIALS` | The entire content of your `credentials.json`     |
-| `GMAIL_TOKEN`       | The Base64 string from Step 3                     |
+| `GMAIL_TOKEN`       | The content of gmail_token.txt from Step 3        |
+| `GMAIL_TOKEN_2`     | Optional: the same for a second Gmail account     |
 
 🚀 **How it Runs**
 Automatically: Scheduled for Tuesdays and Fridays at 09:00 UTC.
