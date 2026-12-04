@@ -2,13 +2,16 @@ name: Daily Newsletter Summary
 
 on:
   schedule:
-    # Runs at 07:00 UTC every single day
-    - cron: '0 7 * * *'
+    # Every day at 11:55 Zurich time. GitHub often starts scheduled runs a bit late,
+    # so the digest usually arrives between 12:00 and 12:30.
+    - cron: '55 11 * * *'
+      timezone: "Europe/Zurich"
   workflow_dispatch: # Allows you to trigger it manually for testing
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 75 # Stops a stuck run from using up the free Actions minutes
     steps:
       - name: Checkout code
         uses: actions/checkout@v3

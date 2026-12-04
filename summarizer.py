@@ -199,7 +199,7 @@ def summarize_and_send():
             names = ", ".join(f"`{name}`" for name in failed_accounts)
             message_text += f"\n\n⚠️ Could not read: {names}. The Gmail login may have expired."
 
-        # Send the final result
+
         send_telegram(message_text)
 
     except Exception as e:
