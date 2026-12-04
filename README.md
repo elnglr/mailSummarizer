@@ -29,9 +29,9 @@ Install the libraries: pip install google-api-python-client google-auth-oauthlib
 
 Run the login script: python get_token.py
 
-Log in via the browser. This creates a gmail_token.txt file.
+Log in via the browser. The script copies the token to your clipboard; paste it into the GitHub secret from Step 4.
 
-Copy its content into the GitHub secret from Step 4, then delete the file.
+If it can't reach the clipboard, it saves gmail_token.txt instead. Open it in an editor, copy everything, and delete the file afterwards. Don't copy the token from the terminal: it is easy to cut it off.
 
 For a second Gmail account, run the script again and log in with that account.
 

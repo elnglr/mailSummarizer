@@ -26,8 +26,15 @@ FREE_MODELS = [
     "openrouter/free",
 ]
 
-def get_gmail_service(token_b64):
-    creds = pickle.loads(base64.b64decode(token_b64))
+def get_gmail_service(name, token_b64):
+    token_b64 = "".join(token_b64.split())  # Ignore spaces and line breaks picked up when copying
+    try:
+        creds = pickle.loads(base64.b64decode(token_b64, validate=True))
+    except Exception as e:
+        raise ValueError(
+            f"{name} is not a complete token (it has {len(token_b64)} characters). "
+            "It was probably cut off when copied: run get_token.py again and paste the whole token."
+        ) from e
     return build('gmail', 'v1', credentials=creds)
 
 def fetch_emails(service):
@@ -68,7 +75,7 @@ def fetch_all_accounts():
     last_error = None
     for name, token in tokens.items():
         try:
-            content += fetch_emails(get_gmail_service(token))
+            content += fetch_emails(get_gmail_service(name, token))
             print(f"DEBUG: {name} read successfully.")
         except Exception as e:
             # One broken login shouldn't cost you the other accounts' digest
